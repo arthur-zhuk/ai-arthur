@@ -88,7 +88,7 @@ test(
           .catch(() => {});
       });
       await page.goto(url);
-      await page.locator(".header-chat").click();
+      await page.locator(".immersive-chat").waitFor();
       const input = page.getByRole("textbox", {
         name: "Ask Arthur a question",
       });
@@ -168,7 +168,7 @@ test(
       if (process.env.CHAT_SCREENSHOT_PATH)
         await page.screenshot({ path: process.env.CHAT_SCREENSHOT_PATH });
       await page.goto(new URL("/portfolio", url).toString());
-      await page.locator(".header-chat").waitFor();
+      await page.locator(".immersive-chat").waitFor();
       assert.equal(new URL(page.url()).pathname, "/");
       assert.equal(await page.locator("h1").count(), 1);
       assert.deepEqual(pageErrors, []);
@@ -180,7 +180,7 @@ test(
 );
 
 test(
-  "hero question opens the dialog and is sent once; job-fit starter composes without sending",
+  "inline chat sends once; job-fit starter composes without sending",
   { timeout: 60_000 },
   async () => {
     const browser = await chromium.launch({
@@ -241,21 +241,18 @@ test(
           .catch(() => {});
       });
       await page.goto(url);
-      assert.equal(await page.evaluate(() => document.querySelector("dialog")?.open), false);
-      await page.getByRole("textbox", { name: "Ask AI Arthur a question" }).fill("What did Arthur do at Insight Rx?");
-      await page.getByRole("button", { name: "Ask", exact: true }).click();
+      const input = page.getByRole("textbox", { name: "Ask Arthur a question" });
+      await input.fill("What did Arthur do at Insight Rx?");
+      await input.press("Enter");
       await page.locator(".bubble-assistant").getByText(/55%/).waitFor();
-      assert.equal(await page.evaluate(() => document.querySelector("dialog")?.open), true);
       assert.deepEqual(sent, ["What did Arthur do at Insight Rx?"]);
       await page
         .getByRole("button", { name: "Start a new conversation", exact: true })
         .click();
       await page.getByRole("button", { name: /Match me to a role/ }).click();
-      const input = page.getByRole("textbox", { name: "Ask Arthur a question" });
       assert.match(await input.inputValue(), /^Here is a job description/);
       assert.equal(sent.length, 1, "Composing a job-fit question must not send anything");
-      await page.keyboard.press("Escape");
-      assert.equal(await page.evaluate(() => document.querySelector("dialog")?.open), false);
+      assert.equal(await page.locator("dialog").count(), 0, "Chat stays inline instead of opening a dialog");
       assert.equal(await page.evaluate(() => document.body.style.overflow), "");
       assert.deepEqual(pageErrors, []);
     } finally {

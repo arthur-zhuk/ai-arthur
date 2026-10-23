@@ -14,3 +14,7 @@ pnpm-debug.log*
 out/
 
 *.tsbuildinfo
+
+# Local Blender extension profile and automatic backups
+blender/.user/
+*.blend1

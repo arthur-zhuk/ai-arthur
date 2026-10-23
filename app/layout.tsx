@@ -3,6 +3,7 @@ import { Geist_Mono, Outfit } from "next/font/google";
 import "./globals.css";
 import "./portfolio.css";
 import "./chat.css";
+import "./immersive.css";
 
 export const viewport: Viewport = {
   width: "device-width",

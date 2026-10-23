@@ -126,10 +126,13 @@ export type PendingPrompt = { id: number; text: string };
 export default function ChatPanel({
   enabled = true,
   pendingPrompt = null,
+  onBusyChange,
 }: {
   enabled?: boolean;
   /** A question typed elsewhere on the page. It is sent once, as soon as the panel is ready. */
   pendingPrompt?: PendingPrompt | null;
+  /** Lets the surrounding portrait respond to generation state. */
+  onBusyChange?: (busy: boolean) => void;
 }) {
   const [input, setInput] = useState("");
   const [audioState, setAudioState] = useState<AudioState>("paused");
@@ -165,6 +168,10 @@ export default function ChatPanel({
       lastMessage?.role === "user");
 
   useEffect(() => audioManager.subscribe(setAudioState), []);
+  useEffect(() => {
+    onBusyChange?.(busy);
+    return () => onBusyChange?.(false);
+  }, [busy, onBusyChange]);
   useEffect(() => {
     const textarea = inputRef.current;
     if (!textarea) return;

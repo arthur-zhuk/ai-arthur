@@ -10,7 +10,7 @@
     "debug": "node scripts/debug-console.mjs",
     "build:preview": "SITES_STATIC_PREVIEW=1 next build && node scripts/export-preview.mjs",
     "test": "tsx --test tests/*.test.ts",
-    "test:browser": "tsx --test tests/browser/*.test.ts"
+    "test:browser": "tsx --test --test-concurrency=1 tests/browser/*.test.ts"
   },
   "dependencies": {
     "@ai-sdk/openai": "^4.0.60",

@@ -4,9 +4,10 @@ import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUpRight, Bike, Cpu, MessageCircle, Trophy, X } from "lucide-react";
 import { profileData } from "@/lib/profile-data";
-import { howItWorks, interestCards, stack, type InterestCard } from "@/lib/site-content";
+import { interestCards, type InterestCard } from "@/lib/site-content";
 import { audioManager } from "@/lib/audio-manager";
 import type { PendingPrompt } from "@/components/chat-panel";
+import { initialPortraitConversation } from "@/lib/portrait-state";
 
 const ChatPanel = dynamic(() => import("@/components/chat-panel"), {
   loading: () => <p className="chat-loading">Opening the conversation…</p>,
@@ -23,7 +24,7 @@ export default function PersonalPage({ chatReady }: { chatReady: boolean }) {
   const [allRoles, setAllRoles] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [audioError, setAudioError] = useState(false);
-  const [chatActive, setChatActive] = useState(false);
+  const [conversation, setConversation] = useState(initialPortraitConversation);
   const [chatOpen, setChatOpen] = useState(true);
 
   const openChat = (prompt?: string) => {
@@ -45,7 +46,6 @@ export default function PersonalPage({ chatReady }: { chatReady: boolean }) {
         <a className="wordmark" href="#" aria-label="Arthur Zhuk home">az<span>✷</span></a>
         <nav aria-label="Main navigation">
           <a href="#work">Work</a>
-          <a href="#build">Behind the site</a>
           <a href="#about">Beyond work</a>
         </nav>
         <a className="header-contact" href={booking ?? `mailto:${email}`}>
@@ -56,7 +56,7 @@ export default function PersonalPage({ chatReady }: { chatReady: boolean }) {
       <main id="main">
         <section className={`immersive-hero ${chatOpen ? "console-is-open" : ""}`} aria-labelledby="hero-title">
           <div className="immersive-portrait">
-            <PortraitStage active={chatActive} />
+            <PortraitStage conversation={conversation} />
             {!chatOpen && (
               <button className="console-launcher" type="button" onClick={() => openChat()} aria-controls="chat" aria-expanded={chatOpen}>
                 <MessageCircle size={18} /> Talk to Arthur <span>AI</span>
@@ -76,7 +76,7 @@ export default function PersonalPage({ chatReady }: { chatReady: boolean }) {
                 <a className="primary-link" href="#work">Explore my work <ArrowDown size={15} /></a>
                 <a className="text-link" href="/arthur-zhuk-resume.pdf" target="_blank" rel="noreferrer">Résumé ↗</a>
               </div>
-              <p className="intro-note"><span>LIVE</span> Blender-built portrait<br />Profile-grounded conversation</p>
+              <p className="intro-note"><span>LIVE</span> Interactive digital double<br />Profile-grounded conversation</p>
             </div>
           </div>
 
@@ -85,11 +85,11 @@ export default function PersonalPage({ chatReady }: { chatReady: boolean }) {
               <div><span>CONVERSATION LINK / 01</span><h2>Talk to my digital double.</h2></div>
               <button className="console-close" type="button" onClick={() => setChatOpen(false)} aria-label="Close conversation console" title="Close console"><X size={18} /></button>
             </div>
-            <div className="console-signal" aria-hidden="true"><i /><span>{chatActive ? "ARTHUR IS THINKING" : "PORTRAIT CONNECTED"}</span></div>
+            <div className="console-signal" aria-hidden="true"><i /><span>{conversation.phase === "idle" ? "PORTRAIT CONNECTED" : `PORTRAIT / ${conversation.phase.toUpperCase()}`}</span></div>
             {!chatReady && (
               <p className="chat-setup-note">AI chat is unavailable in this preview. Explore the profile below or <a href={`mailto:${email}`}>get in touch directly</a>.</p>
             )}
-            <ChatPanel enabled={chatReady} pendingPrompt={pendingPrompt} onBusyChange={setChatActive} />
+            <ChatPanel enabled={chatReady} pendingPrompt={pendingPrompt} onConversationChange={setConversation} />
           </div>
         </section>
 
@@ -140,15 +140,9 @@ export default function PersonalPage({ chatReady }: { chatReady: boolean }) {
           <button className="show-roles" onClick={() => setAllRoles(!allRoles)} aria-expanded={allRoles}>{allRoles ? "Show selected experience" : "Explore the full journey"}<span>{allRoles ? "−" : "+"}</span></button>
         </section>
 
-        <section className="build-section section-wrap" id="build" aria-labelledby="build-title">
-          <div className="section-heading"><span className="overline">02 / THE BUILD</span><h2 id="build-title">This site is<br /><span>a project too.</span></h2><p>A Blender-built portrait, a real-time Three.js stage, and answers grounded in the same profile you can inspect below.</p></div>
-          <ol className="build-grid">{howItWorks.map((item, index) => <li key={item.title}><span className="role-index">0{index + 1}</span><h3>{item.title}</h3><p>{item.body}</p></li>)}</ol>
-          <div className="stack-row"><ul aria-label="Technology used to build this site">{[...stack, "Blender", "React Three Fiber"].map((item) => <li key={item}>{item}</li>)}</ul><a href={profileData.contact.github} target="_blank" rel="noreferrer">More on GitHub ↗</a></div>
-        </section>
-
         <section className="about-section section-wrap" id="about" aria-labelledby="about-title">
           <div className="about-copy">
-            <span className="overline">03 / THE PERSON</span><h2 id="about-title">There’s more<br />to the <span>story.</span></h2>
+            <span className="overline">02 / THE PERSON</span><h2 id="about-title">There’s more<br />to the <span>story.</span></h2>
             <p>Curiosity doesn’t switch off when the laptop closes. You’ll find me exploring on two wheels, on the ice, trying a new recipe, or building something just to see where it goes.</p>
             <div className="soundtrack">
               <button onClick={toggleAudio} aria-label={playing ? "Pause Arthur of Silver Lake" : "Play Arthur of Silver Lake"}>{playing ? "Ⅱ" : "▶"}</button>
@@ -169,14 +163,14 @@ export default function PersonalPage({ chatReady }: { chatReady: boolean }) {
         </section>
 
         <section className="contact-section section-wrap">
-          <span className="overline">04 / WHAT’S NEXT?</span>
+          <span className="overline">03 / WHAT’S NEXT?</span>
           <div className="contact-heading"><h2>Good things start<br />with <span>a conversation.</span></h2><a href={booking ?? `mailto:${email}`} className="contact-arrow" aria-label={booking ? "Book a call with Arthur" : "Email Arthur"}>↗</a></div>
           <div className="contact-links"><a className="email-link" href={`mailto:${email}`}>{email}</a>{booking ? <a href={booking} target="_blank" rel="noreferrer">Book a call ↗</a> : null}</div>
         </section>
       </main>
 
       <footer className="site-footer">
-        <a className="wordmark" href="#">az<span>✷</span></a><p>Built with intention. Always evolving.</p>
+        <a className="wordmark" href="#">az<span>✷</span></a><p>Always curious. Always evolving.</p>
         <div><a href={profileData.contact.github} target="_blank" rel="noreferrer">GitHub ↗</a><a href={profileData.contact.linkedin} target="_blank" rel="noreferrer">LinkedIn ↗</a><a href="/arthur-zhuk-resume.pdf" target="_blank" rel="noreferrer">Résumé ↗</a></div><span>© 2026 ARTHUR ZHUK</span>
       </footer>
     </div>

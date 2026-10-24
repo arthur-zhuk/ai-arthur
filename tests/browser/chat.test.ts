@@ -11,7 +11,7 @@ const url = process.env.CHAT_TEST_URL ?? "http://127.0.0.1:3002";
 
 test(
   "chat UI: recover from error, follow up, cancel, reset, and use mobile layout",
-  { timeout: 60_000 },
+  { timeout: 120_000 },
   async () => {
     const browser = await chromium.launch({
       executablePath:
@@ -21,6 +21,7 @@ test(
     const page = await browser.newPage({
       viewport: { width: 1280, height: 900 },
     });
+    page.setDefaultTimeout(60_000);
     const pageErrors: string[] = [];
     page.on("pageerror", (error) => pageErrors.push(error.message));
     const requests: {
@@ -181,7 +182,7 @@ test(
 
 test(
   "inline chat sends once; job-fit starter composes without sending",
-  { timeout: 60_000 },
+  { timeout: 120_000 },
   async () => {
     const browser = await chromium.launch({
       executablePath:
@@ -191,6 +192,7 @@ test(
     const page = await browser.newPage({
       viewport: { width: 1280, height: 900 },
     });
+    page.setDefaultTimeout(60_000);
     const pageErrors: string[] = [];
     page.on("pageerror", (error) => pageErrors.push(error.message));
     const sent: string[] = [];

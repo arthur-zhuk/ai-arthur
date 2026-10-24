@@ -117,16 +117,22 @@ async function main() {
     assert.deepEqual(pageErrors, []);
 
     const browserTestExit = await new Promise<number | null>((resolve, reject) => {
-      const child = spawn(process.execPath, ["node_modules/tsx/dist/cli.mjs", "--test", "tests/browser/chat.test.ts"], {
+      const child = spawn(process.execPath, [
+        "node_modules/tsx/dist/cli.mjs",
+        "--test",
+        "--test-concurrency=1",
+        "tests/browser/chat.test.ts",
+        "tests/browser/portrait.test.ts",
+      ], {
         cwd: root,
-        env: { ...process.env, CHAT_TEST_URL: url },
+        env: { ...process.env, CHAT_TEST_URL: url, PORTRAIT_REVIEW_DIR: review },
         stdio: "inherit",
       });
       child.on("error", reject);
       child.on("exit", resolve);
     });
-    assert.equal(browserTestExit, 0, "Standalone chat browser tests must pass");
-    console.log("PASS: WebGL model, console toggle, desktop/mobile layouts, drag/reset, all chat browser flows, and page errors");
+    assert.equal(browserTestExit, 0, "Standalone chat and portrait browser tests must pass");
+    console.log("PASS: WebGL model, portrait conversation states, nudge, reduced motion, console toggle, desktop/mobile layouts, drag/reset, all chat browser flows, and page errors");
   } finally {
     if (browser) await browser.close();
     server.kill("SIGTERM");

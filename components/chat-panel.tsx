@@ -27,6 +27,7 @@ import {
   profileLinks,
   type ProfileMessage,
 } from "@/lib/chat/schema";
+import { resolvePortraitPhase, type PortraitConversationState } from "@/lib/portrait-state";
 
 const transport = new DefaultChatTransport<ProfileMessage>({ api: "/api/generate" });
 const dataPartSchemas = { answer: answerDataSchema };
@@ -126,15 +127,16 @@ export type PendingPrompt = { id: number; text: string };
 export default function ChatPanel({
   enabled = true,
   pendingPrompt = null,
-  onBusyChange,
+  onConversationChange,
 }: {
   enabled?: boolean;
   /** A question typed elsewhere on the page. It is sent once, as soon as the panel is ready. */
   pendingPrompt?: PendingPrompt | null;
-  /** Lets the surrounding portrait respond to generation state. */
-  onBusyChange?: (busy: boolean) => void;
+  /** Streams high-level conversation cues to the portrait without re-rendering on every token. */
+  onConversationChange?: (state: PortraitConversationState) => void;
 }) {
   const [input, setInput] = useState("");
+  const [inputFocused, setInputFocused] = useState(false);
   const [audioState, setAudioState] = useState<AudioState>("paused");
   const threadRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -153,10 +155,21 @@ export default function ChatPanel({
   } = useChat<ProfileMessage>({ transport, dataPartSchemas });
   const busy = status === "submitted" || status === "streaming";
   const questionCount = messages.filter((message) => message.role === "user").length;
+  const replyCount = messages.filter(
+    (message) => message.role === "assistant" && getAnswer(message)?.complete,
+  ).length;
   const isLocked = questionCount >= MAX_QUESTIONS;
   const remaining = MAX_QUESTIONS - questionCount;
   const lastMessage = messages.at(-1);
   const lastAnswer = lastMessage?.role === "assistant" ? getAnswer(lastMessage) : undefined;
+  const hasCompleteAnswer = Boolean(lastAnswer?.complete);
+  const portraitPhase = resolvePortraitPhase({
+    status,
+    inputFocused,
+    hasInput: input.trim().length > 0,
+    hasError: Boolean(error),
+    hasCompleteAnswer,
+  });
   const followUps = !busy && !error && lastAnswer?.complete
     ? lastAnswer.answer.followUps.slice(0, 2)
     : [];
@@ -169,9 +182,8 @@ export default function ChatPanel({
 
   useEffect(() => audioManager.subscribe(setAudioState), []);
   useEffect(() => {
-    onBusyChange?.(busy);
-    return () => onBusyChange?.(false);
-  }, [busy, onBusyChange]);
+    onConversationChange?.({ phase: portraitPhase, turnCount: questionCount, replyCount });
+  }, [onConversationChange, portraitPhase, questionCount, replyCount]);
   useEffect(() => {
     const textarea = inputRef.current;
     if (!textarea) return;
@@ -384,6 +396,8 @@ export default function ChatPanel({
             ref={inputRef}
             value={input}
             onChange={(event) => setInput(event.target.value)}
+            onFocus={() => setInputFocused(true)}
+            onBlur={() => setInputFocused(false)}
             onKeyDown={(event) => {
               if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
                 event.preventDefault();

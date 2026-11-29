@@ -44,23 +44,48 @@ function gesture(elapsed: number, duration: number, cycles = 2) {
 
 function Portrait({
   conversation,
+  theme,
   reducedMotion,
   nudge,
   onNudge,
   windowPointer,
 }: {
   conversation: PortraitConversationState;
+  theme: RunnerTheme;
   reducedMotion: boolean;
   nudge: number;
   onNudge: () => void;
   windowPointer: React.MutableRefObject<{ x: number; y: number }>;
 }) {
   const { scene } = useGLTF("/models/arthur-head.glb");
-  const model = useMemo(() => scene.clone(true), [scene]);
+  const { model, accentMaterials } = useMemo(() => {
+    const cloned = scene.clone(true);
+    const accents: THREE.MeshStandardMaterial[] = [];
+    const seen = new Map<THREE.Material, THREE.MeshStandardMaterial>();
+    cloned.traverse((object) => {
+      if (object instanceof THREE.Mesh) {
+        object.castShadow = true;
+        object.receiveShadow = true;
+        const mat = object.material;
+        if (mat instanceof THREE.MeshStandardMaterial && mat.name.startsWith("Runner_Emissive_Accent")) {
+          let instance = seen.get(mat);
+          if (!instance) {
+            instance = mat.clone();
+            seen.set(mat, instance);
+            accents.push(instance);
+          }
+          object.material = instance;
+        }
+      }
+    });
+    return { model: cloned, accentMaterials: accents };
+  }, [scene]);
   const eyes = useMemo(() => model.getObjectByName("Arthur · Eyes"), [model]);
   const eyeOrigin = useMemo(() => eyes?.position.clone(), [eyes]);
   const group = useRef<THREE.Group>(null);
+  const targetAccentColor = useMemo(() => new THREE.Color(), []);
   const current = useRef(conversation);
+  const currentTheme = useRef(theme);
   const previousPhase = useRef(conversation.phase);
   const previousTurn = useRef(conversation.turnCount);
   const previousReply = useRef(conversation.replyCount);
@@ -70,15 +95,14 @@ function Portrait({
   const replyStarted = useRef(-10);
   const nudgeStarted = useRef(-10);
   current.current = conversation;
+  currentTheme.current = theme;
 
-  useEffect(() => {
-    model.traverse((object) => {
-      if (object instanceof THREE.Mesh) {
-        object.castShadow = true;
-        object.receiveShadow = true;
-      }
-    });
-  }, [model]);
+  useEffect(
+    () => () => {
+      accentMaterials.forEach((mat) => mat.dispose());
+    },
+    [accentMaterials],
+  );
 
   useFrame((state, delta) => {
     if (!group.current) return;
@@ -100,6 +124,23 @@ function Portrait({
     if (nudge !== previousNudge.current) {
       previousNudge.current = nudge;
       nudgeStarted.current = t;
+    }
+
+    if (accentMaterials.length > 0) {
+      const baseHex = themeRimHex[currentTheme.current];
+      const activeHex =
+        phase === "thinking" ? "#00e5ff" : phase === "error" ? "#ff3b1f" : baseHex;
+      targetAccentColor.set(activeHex);
+      const blend = 1 - Math.exp(-delta * 6);
+      const pulse =
+        !reducedMotion && (phase === "speaking" || phase === "thinking")
+          ? 1.75 + Math.sin(t * 4.5) * 0.45
+          : 1.55;
+      for (const mat of accentMaterials) {
+        mat.color.lerp(targetAccentColor, blend);
+        mat.emissive.lerp(targetAccentColor, blend);
+        mat.emissiveIntensity = THREE.MathUtils.damp(mat.emissiveIntensity, pulse, 6, delta);
+      }
     }
 
     if (reducedMotion) {
@@ -169,16 +210,16 @@ function Portrait({
     );
 
     if (eyes && eyeOrigin) {
-      const lookRight = phase === "listening" || phase === "speaking" ? 0.0014 : 0.0004;
+      const lookRight = phase === "listening" || phase === "speaking" ? 0.0022 : 0.0005;
       eyes.position.x = THREE.MathUtils.damp(
         eyes.position.x,
-        eyeOrigin.x + px * 0.0013 * pointerWeight + lookRight,
+        eyeOrigin.x + px * 0.0032 * pointerWeight + lookRight,
         8,
         delta,
       );
       eyes.position.y = THREE.MathUtils.damp(
         eyes.position.y,
-        eyeOrigin.y + py * 0.0008 * pointerWeight + (phase === "thinking" ? 0.001 : 0),
+        eyeOrigin.y + py * 0.0018 * pointerWeight + (phase === "thinking" ? 0.0018 : 0),
         8,
         delta,
       );
@@ -384,6 +425,7 @@ export default function PortraitStage({
         <Suspense fallback={null}>
           <Portrait
             conversation={conversation}
+            theme={theme}
             reducedMotion={reducedMotion}
             nudge={nudge}
             onNudge={triggerNudge}

@@ -1,11 +1,10 @@
 import { ImageResponse } from "next/og";
 import { profileData } from "@/lib/profile-data";
 
-export const alt = "Arthur Zhuk, Senior Software Engineer";
+export const alt = "Arthur Zhuk // Senior Software Engineer";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-// Shown when the site is shared on LinkedIn, Slack, X, iMessage, and so on.
 export default function OpenGraphImage() {
   const current = profileData.experience[0];
   return new ImageResponse(
@@ -17,83 +16,79 @@ export default function OpenGraphImage() {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          padding: "72px 84px",
-          background: "#131412",
-          color: "#f1f0e9",
+          padding: "64px 76px",
+          background: "#070809",
+          borderTop: "10px solid #d2ff00",
+          color: "#f3f4ee",
         }}
       >
         <div
           style={{
             display: "flex",
             alignItems: "center",
-            gap: 14,
-            fontSize: 26,
-            letterSpacing: 2,
-            color: "#b5b6ad",
+            justifyContent: "space-between",
+            fontSize: 22,
+            letterSpacing: 3,
+            color: "#848b90",
           }}
         >
-          <div
-            style={{
-              width: 12,
-              height: 12,
-              borderRadius: 6,
-              background: "#e9be74",
-            }}
-          />
-          {`${profileData.title.toUpperCase()} · ${current.company.toUpperCase()}`}
+          <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+            <div
+              style={{
+                display: "flex",
+                padding: "6px 14px",
+                background: "#d2ff00",
+                color: "#070809",
+                fontWeight: 800,
+              }}
+            >
+              AZ-01
+            </div>
+            <span>{`${profileData.title.toUpperCase()} // ${current.company.toUpperCase()}`}</span>
+          </div>
+          <span style={{ color: "#00e5ff" }}>LIVE UPLINK</span>
         </div>
+
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div
             style={{
               display: "flex",
-              fontSize: 168,
-              fontWeight: 700,
-              lineHeight: 0.95,
-              letterSpacing: -6,
+              fontSize: 132,
+              fontWeight: 800,
+              lineHeight: 0.94,
+              letterSpacing: -5,
             }}
           >
-            Arthur Zhuk
-            <span style={{ color: "#e9be74" }}>.</span>
+            CHAT WITH&nbsp;
+            <span style={{ color: "#d2ff00" }}>ARTHUR.</span>
           </div>
           <div
             style={{
               display: "flex",
-              marginTop: 34,
-              fontSize: 44,
-              lineHeight: 1.25,
-              color: "#c9cabf",
-              maxWidth: 900,
+              marginTop: 28,
+              fontSize: 36,
+              lineHeight: 1.3,
+              color: "#cfd3cc",
+              maxWidth: 920,
             }}
           >
-            Complex systems. Human experiences.
+            Complex systems, human experiences. Skip the résumé scroll and ask directly.
           </div>
         </div>
+
         <div
           style={{
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            fontSize: 28,
-            color: "#a1a29b",
+            fontSize: 24,
+            color: "#848b90",
+            borderTop: "1px solid rgba(243,244,238,0.16)",
+            paddingTop: 24,
           }}
         >
-          <div style={{ display: "flex" }}>
-            Backend depth. Frontend instinct.
-          </div>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 12,
-              padding: "16px 28px",
-              borderRadius: 12,
-              background: "#e9be74",
-              color: "#131412",
-              fontWeight: 700,
-            }}
-          >
-            Ask AI Arthur
-          </div>
+          <span>arthurzh.uk</span>
+          <span style={{ color: "#d2ff00", fontWeight: 700 }}>AI ARTHUR // GEMINI HYDROGEN</span>
         </div>
       </div>
     ),

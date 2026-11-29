@@ -14,18 +14,18 @@ import {
 } from "@/lib/portrait-state";
 
 const phaseStatus: Record<PortraitPhase, string> = {
-  idle: "Drag to look around",
-  listening: "Listening",
-  thinking: "Thinking",
-  speaking: "Answering",
-  delighted: "Ready for another",
-  error: "Lost that thread",
+  idle: "SIGNAL READY // DRAG TO ORBIT",
+  listening: "INPUT DETECTED // LISTENING",
+  thinking: "PROCESSING // HYDROGEN",
+  speaking: "TRANSMITTING // ACTIVE",
+  delighted: "LINK STABLE // READY",
+  error: "FAULT // RETRY SIGNAL",
 };
 
 const whispers = [
   "Ask me something you won’t find on a résumé.",
-  "Paste a job description — I’ll give you an honest fit.",
-  "Built across defense, healthcare, SaaS, and DeFi.",
+  "Paste a job description — I’ll give you an honest read.",
+  "10+ years across defense, healthcare, SaaS, and DeFi.",
 ];
 
 function gesture(elapsed: number, duration: number, cycles = 2) {
@@ -110,7 +110,6 @@ function Portrait({
     const py = windowPointer.current.y;
     const pointerWeight = phase === "idle" ? 1 : 0.35;
 
-    // Gentle default three-quarter turn toward the conversation column on the right
     let targetY = 0.08 + px * 0.16 * pointerWeight + Math.sin(t * 0.32) * 0.016;
     let targetX = -py * 0.06 * pointerWeight + Math.sin(t * 0.52) * 0.005;
     let targetZ = 0;
@@ -199,15 +198,15 @@ function ReactiveLight({ phase, reducedMotion }: { phase: PortraitPhase; reduced
   useFrame((state, delta) => {
     if (!light.current) return;
     const color =
-      phase === "thinking" ? "#c9d9ee" : phase === "error" ? "#e89b7e" : "#e8be74";
+      phase === "thinking" ? "#00e5ff" : phase === "error" ? "#ff3b1f" : "#d2ff00";
     targetColor.set(color);
-    light.current.color.lerp(targetColor, 1 - Math.exp(-delta * 3));
+    light.current.color.lerp(targetColor, 1 - Math.exp(-delta * 4));
 
-    const musicBoost = reducedMotion ? 0 : audioManager.getAverageFrequency() * 0.45;
+    const musicBoost = reducedMotion ? 0 : audioManager.getAverageFrequency() * 0.55;
     const speakPulse =
-      !reducedMotion && phase === "speaking" ? Math.sin(state.clock.elapsedTime * 3.0) * 0.08 : 0;
+      !reducedMotion && phase === "speaking" ? Math.sin(state.clock.elapsedTime * 3.2) * 0.1 : 0;
     const base =
-      phase === "idle" ? 0.14 : phase === "speaking" ? 0.38 + speakPulse : 0.26;
+      phase === "idle" ? 0.14 : phase === "speaking" ? 0.42 + speakPulse : 0.28;
     light.current.intensity = THREE.MathUtils.damp(
       light.current.intensity,
       base + musicBoost,
@@ -219,9 +218,9 @@ function ReactiveLight({ phase, reducedMotion }: { phase: PortraitPhase; reduced
   return (
     <pointLight
       ref={light}
-      position={[0.26, 0.14, 0.34]}
-      intensity={0.14}
-      distance={0.95}
+      position={[0.36, 0.18, -0.22]}
+      intensity={0.22}
+      distance={1.1}
       decay={2}
     />
   );
@@ -287,6 +286,17 @@ export default function PortraitStage({
       onDoubleClick={resetView}
     >
       <div className="portrait-aura" aria-hidden="true" />
+      <div className="portrait-corners" aria-hidden="true">
+        <span className="corner tl" />
+        <span className="corner tr" />
+        <span className="corner bl" />
+        <span className="corner br" />
+      </div>
+
+      <div className="portrait-tag" aria-hidden="true">
+        <span className="tag-block">AZ-01</span>
+        <span>SHELL // INTERACTIVE</span>
+      </div>
 
       <Canvas
         key={resetKey}
@@ -296,33 +306,33 @@ export default function PortraitStage({
         gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
         onCreated={({ gl }) => {
           gl.toneMapping = THREE.ACESFilmicToneMapping;
-          gl.toneMappingExposure = 0.94;
+          gl.toneMappingExposure = 0.96;
         }}
         aria-label="Interactive 3D portrait of Arthur Zhuk. Drag to rotate or click for a reaction."
       >
-        <ambientLight intensity={0.28} color="#f5efe6" />
+        <ambientLight intensity={0.26} color="#eef3f8" />
         <directionalLight
-          name="Warm studio key"
-          position={[-0.4, 0.48, 0.52]}
-          intensity={2.15}
-          color="#ffe0be"
+          name="Crisp graphic key"
+          position={[-0.42, 0.48, 0.54]}
+          intensity={2.2}
+          color="#f7f4ec"
           castShadow
           shadow-mapSize={[1024, 1024]}
           shadow-normalBias={0.008}
         />
         <directionalLight
-          name="Soft slate fill"
+          name="Cool cyan fill"
           position={[0.45, 0.14, 0.28]}
-          intensity={0.62}
-          color="#a8bfd4"
+          intensity={0.7}
+          color="#8fe8ff"
         />
         <spotLight
-          name="Brass rim"
-          position={[0.24, 0.36, -0.36]}
-          intensity={2.5}
-          color="#f0c982"
-          angle={0.55}
-          penumbra={1}
+          name="Marathon chartreuse rim"
+          position={[0.34, 0.36, -0.46]}
+          intensity={3.4}
+          color="#d2ff00"
+          angle={0.5}
+          penumbra={0.9}
         />
         <ReactiveLight phase={phase} reducedMotion={reducedMotion} />
 
@@ -337,22 +347,22 @@ export default function PortraitStage({
           <Environment resolution={128}>
             <Lightformer
               form="rect"
-              intensity={1.3}
+              intensity={1.35}
               position={[-2, 2, 3]}
               scale={[3, 3, 1]}
-              color="#ffe5c4"
+              color="#fff4e6"
             />
             <Lightformer
               form="rect"
-              intensity={0.65}
-              position={[2.2, 0.2, 2]}
+              intensity={0.75}
+              position={[2.4, 0.3, 2.0]}
               scale={[2, 3, 1]}
-              color="#b5c7d9"
+              color="#d8ebff"
             />
           </Environment>
           <ContactShadows
             position={[0, -0.25, 0]}
-            opacity={0.35}
+            opacity={0.38}
             scale={0.6}
             blur={2.8}
             far={0.35}
@@ -395,7 +405,7 @@ export default function PortraitStage({
             aria-label="Reset portrait view"
             title="Reset view"
           >
-            <RotateCcw size={12} /> Reset
+            <RotateCcw size={12} /> RESET
           </button>
         ) : null}
       </div>

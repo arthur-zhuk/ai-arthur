@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist_Mono, Instrument_Serif, Outfit } from "next/font/google";
+import { Geist_Mono, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 
 export const viewport: Viewport = {
@@ -8,31 +8,24 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-const instrumentSerif = Instrument_Serif({
-  subsets: ["latin"],
-  variable: "--font-serif",
-  weight: "400",
-  style: ["normal", "italic"],
-});
-
-const outfit = Outfit({
+const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
   variable: "--font-sans",
-  weight: ["400", "500", "600"],
+  weight: ["400", "500", "600", "700"],
 });
 
 const geistMono = Geist_Mono({
   subsets: ["latin"],
   variable: "--font-mono",
-  weight: ["400", "500"],
+  weight: ["400", "500", "600"],
 });
 
-const title = "Arthur Zhuk | Senior Software Engineer";
+const title = "Arthur Zhuk // Senior Software Engineer";
 const description =
-  "Arthur Zhuk is a Senior Software Engineer at Anduril. Explore his work, experience, interests, or ask AI Arthur directly.";
+  "Chat with AI Arthur — Senior Software Engineer at Anduril. Complex systems, human experiences.";
 
 export const metadata: Metadata = {
-  title: { default: title, template: "%s | Arthur Zhuk" },
+  title: { default: title, template: "%s // Arthur Zhuk" },
   description,
   metadataBase: new URL("https://www.arthurzh.uk"),
   alternates: { canonical: "/" },
@@ -52,10 +45,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html
-      lang="en"
-      className={`${instrumentSerif.variable} ${outfit.variable} ${geistMono.variable}`}
-    >
+    <html lang="en" className={`${spaceGrotesk.variable} ${geistMono.variable}`}>
       <body>{children}</body>
     </html>
   );

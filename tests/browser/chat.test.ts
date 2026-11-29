@@ -94,7 +94,7 @@ test(
         name: "Ask Arthur a question",
       });
       await page
-        .getByRole("heading", { name: /Chat with Arthur/ })
+        .getByRole("heading", { name: /chat with arthur/i })
         .waitFor();
       assert.equal(
         await page.locator(".chat-thread").evaluate((el) => el.scrollTop),

@@ -176,7 +176,10 @@ test("missing runtime credentials give an honest 503", async () => {
     request({ messages: [user("Hello")] }),
   );
   assert.equal(response.status, 503);
-  assert.doesNotMatch(await response.text(), /OPENAI_API_KEY|sk-/);
+  assert.doesNotMatch(
+    await response.text(),
+    /GEMINI_API_KEY|GOOGLE_GENERATIVE_AI_API_KEY|AIza/,
+  );
 });
 test("real SDK transport reconciles partial cards into a validated final answer", async () => {
   const model = modelFor();
@@ -211,8 +214,10 @@ test("real SDK transport reconciles partial cards into a validated final answer"
     3,
   );
   assert.equal(model.doStreamCalls[0].responseFormat?.type, "json");
-  assert.equal(model.doStreamCalls[0].providerOptions?.openai?.store, false);
-  assert.equal(DEFAULT_CHAT_MODEL, "gpt-5.6-luna");
+  assert.deepEqual(model.doStreamCalls[0].providerOptions?.google, {
+    thinkingConfig: { thinkingLevel: "medium" },
+  });
+  assert.equal(DEFAULT_CHAT_MODEL, "gemini-4-hydrogen");
 });
 test("stream failures are visible and never replaced by a generic biography", async () => {
   const model = new MockLanguageModelV4({

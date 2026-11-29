@@ -17,14 +17,14 @@
     "deploy:vinext": "vinext-cloudflare deploy"
   },
   "dependencies": {
-    "@ai-sdk/openai": "^4.0.60",
-    "@ai-sdk/react": "^4.0.96",
+    "@ai-sdk/google": "^4.0.128",
+    "@ai-sdk/react": "^4.0.189",
     "@json-render/core": "^0.9.1",
     "@json-render/react": "^0.9.1",
     "@react-three/drei": "^10.7.7",
     "@react-three/fiber": "^9.5.0",
     "@vinext/cloudflare": "^1.5.0",
-    "ai": "^7.0.93",
+    "ai": "^7.0.184",
     "lucide-react": "^1.47.0",
     "next": "^15.1.0",
     "react": "^19.3.1",

@@ -98,6 +98,7 @@ export function upstashCounter(
 /** Identifies a visitor without keeping their address: a truncated hash of the platform-reported IP. */
 export function visitorId(req: Request): string {
   const forwarded =
+    req.headers.get("cf-connecting-ip") ??
     req.headers.get("x-vercel-forwarded-for") ??
     req.headers.get("x-real-ip") ??
     req.headers.get("x-forwarded-for")?.split(",")[0] ??

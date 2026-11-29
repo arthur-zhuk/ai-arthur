@@ -13,7 +13,7 @@ import {
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { JSONUIProvider, Renderer } from "@json-render/react";
-import { ArrowUp, ClipboardPaste, RotateCcw, Square } from "lucide-react";
+import { ArrowUp, ArrowUpRight, ClipboardPaste, RotateCcw, Square } from "lucide-react";
 import { componentRegistry } from "@/components/json-components";
 import {
   answerDataSchema,
@@ -33,23 +33,28 @@ const JOB_FIT_PREFIX =
   "Here is a job description. How well does Arthur fit, and where are the gaps?\n\n";
 
 const quickPrompts: {
+  code: string;
   label: string;
   prompt: string;
   compose?: boolean;
 }[] = [
   {
+    code: "01",
     label: "Current work at Anduril",
     prompt: "Tell me about Arthur's current work at Anduril and his most recent roles.",
   },
   {
+    code: "02",
     label: "Backend & systems depth",
     prompt: "What are Arthur's strongest backend, systems, and frontend skills?",
   },
   {
+    code: "03",
     label: "Career highlights",
     prompt: "Walk me through the biggest highlights and impact from Arthur's career.",
   },
   {
+    code: "04",
     label: "Match me to a role",
     prompt: JOB_FIT_PREFIX,
     compose: true,
@@ -269,7 +274,9 @@ export default function ChatPanel({
     >
       {!isEmpty ? (
         <div className="thread-bar">
-          <span className="thread-label">Conversation</span>
+          <span className="thread-label">
+            <i aria-hidden="true" /> COMMS // LIVE THREAD
+          </span>
           <button
             className="reset-button"
             type="button"
@@ -277,8 +284,8 @@ export default function ChatPanel({
             aria-label="Start a new conversation"
             title="Start over"
           >
-            <RotateCcw size={13} strokeWidth={1.75} />
-            <span>New chat</span>
+            <RotateCcw size={12} strokeWidth={2} />
+            <span>NEW SESSION</span>
           </button>
         </div>
       ) : null}
@@ -303,24 +310,33 @@ export default function ChatPanel({
       >
         {isEmpty ? (
           <div className="chat-welcome">
+            <p className="welcome-kicker">
+              <span className="kicker-dot" aria-hidden="true" />
+              DIRECT UPLINK // AI DOUBLE
+            </p>
             <h1 id="hero-title">
-              Chat with <em>Arthur.</em>
+              CHAT WITH <span>ARTHUR.</span>
             </h1>
             <p className="welcome-lead">
               Senior Software Engineer at Anduril. Complex systems, human experiences — skip the
               résumé scroll and ask about my work, my stack, or paste a role for an honest fit.
             </p>
-            <div className="starter-pills" role="group" aria-label="Suggested questions">
+            <div className="starter-grid" role="group" aria-label="Suggested questions">
               {quickPrompts.map((item) => (
                 <button
                   key={item.label}
-                  className="starter-pill"
+                  className="starter-card"
                   type="button"
                   disabled={busy || !enabled}
                   onClick={() => (item.compose ? composeJobFit() : sendPrompt(item.prompt))}
                 >
-                  {item.compose ? <ClipboardPaste size={13} aria-hidden="true" /> : null}
-                  <span>{item.label}</span>
+                  <span className="starter-code">{item.code}</span>
+                  <span className="starter-text">{item.label}</span>
+                  {item.compose ? (
+                    <ClipboardPaste size={14} aria-hidden="true" />
+                  ) : (
+                    <ArrowUpRight size={14} aria-hidden="true" />
+                  )}
                 </button>
               ))}
             </div>
@@ -345,7 +361,7 @@ export default function ChatPanel({
 
             {error ? (
               <div className="chat-error" role="alert">
-                <strong>The answer could not be completed.</strong>
+                <strong>SIGNAL INTERRUPTED</strong>
                 <span>{error.message}</span>
               </div>
             ) : null}
@@ -363,7 +379,7 @@ export default function ChatPanel({
 
             {followUps.length > 0 ? (
               <div className="followup-row">
-                <p className="followup-label">Try asking</p>
+                <p className="followup-label">NEXT QUERIES</p>
                 <div className="chip-row">
                   {followUps.map((prompt) => (
                     <button
@@ -383,7 +399,7 @@ export default function ChatPanel({
             {isLocked && !busy ? (
               <div className="followup-row">
                 <p className="followup-label">
-                  You have reached the question limit. Please reach out directly.
+                  SESSION LIMIT REACHED. REACH OUT DIRECTLY.
                 </p>
               </div>
             ) : null}
@@ -423,7 +439,7 @@ export default function ChatPanel({
           {busy ? (
             <button
               type="button"
-              className="send-button"
+              className="send-button is-stop"
               onClick={() => void stop()}
               aria-label="Stop response"
               title="Stop response"
@@ -438,7 +454,7 @@ export default function ChatPanel({
               aria-label="Send message"
               title="Send message"
             >
-              <ArrowUp aria-hidden="true" size={17} strokeWidth={2} />
+              <ArrowUp aria-hidden="true" size={18} strokeWidth={2.4} />
             </button>
           )}
           {remaining <= 5 ? (
@@ -451,7 +467,7 @@ export default function ChatPanel({
           ) : null}
         </form>
         <p className="chat-disclosure">
-          AI Arthur is an AI guide grounded in Arthur&apos;s public profile — not Arthur himself.
+          AI ARTHUR // GROUNDED IN PUBLIC PROFILE — NOT ARTHUR HIMSELF
         </p>
       </div>
     </section>

@@ -90,7 +90,7 @@ async function main() {
     await page.locator(".portrait-stage canvas").waitFor();
     await page.locator(".chat-stage").waitFor();
     await page.waitForTimeout(1100);
-    assert.equal(await page.locator("h1").innerText(), "Chat with Arthur.");
+    assert.match(await page.locator("h1").innerText(), /^chat with arthur\.$/i);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     assert.equal(await page.evaluate(() => document.documentElement.scrollHeight > innerHeight), false);
     await page.screenshot({ path: path.join(review, "site-desktop.png"), fullPage: false });

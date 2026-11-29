@@ -2,13 +2,14 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { simulateReadableStream } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { createChatHandler } from "../lib/chat/server";
 import { answer } from "../tests/fixtures";
 
-const root = path.resolve(__dirname, "..");
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const review = path.join(root, "docs", "review");
 const url = "http://127.0.0.1:3002";
 const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "--port", "3002"], {

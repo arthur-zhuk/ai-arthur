@@ -10,7 +10,11 @@
     "debug": "node scripts/debug-console.mjs",
     "build:preview": "SITES_STATIC_PREVIEW=1 next build && node scripts/export-preview.mjs",
     "test": "tsx --test tests/*.test.ts",
-    "test:browser": "tsx --test --test-concurrency=1 tests/browser/*.test.ts"
+    "test:browser": "tsx --test --test-concurrency=1 tests/browser/*.test.ts",
+    "dev:vinext": "vite dev --port 3001",
+    "build:vinext": "vite build",
+    "start:vinext": "vite preview",
+    "deploy:vinext": "vinext-cloudflare deploy"
   },
   "dependencies": {
     "@ai-sdk/openai": "^4.0.60",
@@ -19,24 +23,32 @@
     "@json-render/react": "^0.9.1",
     "@react-three/drei": "^10.7.7",
     "@react-three/fiber": "^9.5.0",
+    "@vinext/cloudflare": "^1.5.0",
     "ai": "^7.0.93",
     "lucide-react": "^1.47.0",
     "next": "^15.1.0",
-    "react": "^19.2.4",
-    "react-dom": "^19.2.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-server-dom-webpack": "^19.3.1",
     "three": "^0.183.0",
+    "vinext": "^1.4.7",
     "zod": "^4.3.5"
   },
   "devDependencies": {
-    "@types/node": "20.14.10",
+    "@cloudflare/vite-plugin": "^2.0.0-rc.7",
+    "@types/node": "^22.15.0",
     "@types/react": "19.0.2",
     "@types/react-dom": "19.0.2",
-    "@types/ws": "^8.18.1",
+    "@vitejs/plugin-react": "^6.3.0",
+    "@vitejs/plugin-rsc": "^0.5.39",
+    "cf": "^1.0.0-rc.6",
     "playwright": "^1.58.2",
     "tsx": "^4.23.13",
-    "typescript": "5.5.3"
+    "typescript": "^5.8.3",
+    "vite": "^8.3.0"
   },
   "overrides": {
     "zod": "^4.3.5"
-  }
+  },
+  "type": "module"
 }

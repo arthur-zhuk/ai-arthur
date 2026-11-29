@@ -16,7 +16,7 @@ class AudioManager {
 
   private state: AudioState = "paused";
   private subscribers: Set<AudioSubscriber> = new Set();
-  private dataArray: Uint8Array | null = null;
+  private dataArray: Uint8Array<ArrayBuffer> | null = null;
 
   public static getInstance(): AudioManager {
     if (!AudioManager.instance) {

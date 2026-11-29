@@ -7,6 +7,7 @@ import { profileData } from "@/lib/profile-data";
 import { audioManager } from "@/lib/audio-manager";
 import { initialPortraitConversation } from "@/lib/portrait-state";
 import ChatPanel from "@/components/chat-panel";
+import type { RunnerTheme } from "@/components/portrait-stage";
 
 const PortraitStage = dynamic(() => import("@/components/portrait-stage"), {
   ssr: false,
@@ -15,14 +16,21 @@ const PortraitStage = dynamic(() => import("@/components/portrait-stage"), {
 const currentRole = profileData.experience[0];
 const { booking, email, github, linkedin } = profileData.contact;
 
+const themes: { id: RunnerTheme; label: string }[] = [
+  { id: "acid", label: "ACID" },
+  { id: "cyan", label: "CYAN" },
+  { id: "vermilion", label: "VERMILION" },
+];
+
 export default function PersonalPage({ chatReady }: { chatReady: boolean }) {
   const [conversation, setConversation] = useState(initialPortraitConversation);
   const [playing, setPlaying] = useState(false);
+  const [theme, setTheme] = useState<RunnerTheme>("acid");
 
   useEffect(() => audioManager.subscribe((state) => setPlaying(state === "playing")), []);
 
   return (
-    <div className="studio-shell">
+    <div className="studio-shell" data-theme={theme}>
       <a className="skip-link" href="#chat-question">
         Jump to chat
       </a>
@@ -32,6 +40,7 @@ export default function PersonalPage({ chatReady }: { chatReady: boolean }) {
           <a className="wordmark" href="/" aria-label="Arthur Zhuk home">
             AZ
           </a>
+          <span className="hazard-chip" aria-hidden="true" />
           <span className="brand-meta">
             <strong>{profileData.name}</strong>
             <span>// {currentRole.company}</span>
@@ -39,6 +48,19 @@ export default function PersonalPage({ chatReady }: { chatReady: boolean }) {
         </div>
 
         <nav className="utility-links" aria-label="Links">
+          <div className="theme-switcher" role="group" aria-label="Marathon colorway">
+            {themes.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={`theme-swatch swatch-${item.id} ${theme === item.id ? "is-active" : ""}`}
+                onClick={() => setTheme(item.id)}
+                aria-label={`Switch to ${item.label} colorway`}
+                aria-pressed={theme === item.id}
+                title={`${item.label} colorway`}
+              />
+            ))}
+          </div>
           <button
             type="button"
             className={`music-toggle ${playing ? "is-playing" : ""}`}
@@ -72,12 +94,26 @@ export default function PersonalPage({ chatReady }: { chatReady: boolean }) {
 
       <main className="studio-main" id="main">
         <div className="studio-portrait">
-          <PortraitStage conversation={conversation} />
+          <PortraitStage conversation={conversation} theme={theme} />
         </div>
         <div className="studio-chat" id="chat">
           <ChatPanel enabled={chatReady} onConversationChange={setConversation} />
         </div>
       </main>
+
+      <footer className="telemetry-rail" aria-hidden="true">
+        <div className="telemetry-left">
+          <span className="telemetry-tag">RUNNER // AZ-01</span>
+          <span>SECTOR: {currentRole.company.toUpperCase()}</span>
+          <span className="telemetry-hide-sm">SHELL: SYNTHETIC BUST</span>
+        </div>
+        <div className="telemetry-right">
+          <span className="telemetry-hide-sm">MODEL: GEMINI-4-HYDROGEN</span>
+          <span className="telemetry-live">
+            <i /> UPLINK ONLINE
+          </span>
+        </div>
+      </footer>
     </div>
   );
 }

@@ -13,6 +13,14 @@ import {
   type PortraitPhase,
 } from "@/lib/portrait-state";
 
+export type RunnerTheme = "acid" | "cyan" | "vermilion";
+
+const themeRimHex: Record<RunnerTheme, string> = {
+  acid: "#d2ff00",
+  cyan: "#00e5ff",
+  vermilion: "#ff3b1f",
+};
+
 const phaseStatus: Record<PortraitPhase, string> = {
   idle: "SIGNAL READY // DRAG TO ORBIT",
   listening: "INPUT DETECTED // LISTENING",
@@ -191,45 +199,71 @@ function Portrait({
   );
 }
 
-function ReactiveLight({ phase, reducedMotion }: { phase: PortraitPhase; reducedMotion: boolean }) {
-  const light = useRef<THREE.PointLight>(null);
+function ReactiveLights({
+  phase,
+  theme,
+  reducedMotion,
+}: {
+  phase: PortraitPhase;
+  theme: RunnerTheme;
+  reducedMotion: boolean;
+}) {
+  const rimSpot = useRef<THREE.SpotLight>(null);
+  const accentPoint = useRef<THREE.PointLight>(null);
   const targetColor = useMemo(() => new THREE.Color(), []);
 
   useFrame((state, delta) => {
-    if (!light.current) return;
-    const color =
-      phase === "thinking" ? "#00e5ff" : phase === "error" ? "#ff3b1f" : "#d2ff00";
-    targetColor.set(color);
-    light.current.color.lerp(targetColor, 1 - Math.exp(-delta * 4));
+    const baseHex = themeRimHex[theme];
+    const activeHex =
+      phase === "thinking" ? "#00e5ff" : phase === "error" ? "#ff3b1f" : baseHex;
+    targetColor.set(activeHex);
 
-    const musicBoost = reducedMotion ? 0 : audioManager.getAverageFrequency() * 0.55;
-    const speakPulse =
-      !reducedMotion && phase === "speaking" ? Math.sin(state.clock.elapsedTime * 3.2) * 0.1 : 0;
-    const base =
-      phase === "idle" ? 0.14 : phase === "speaking" ? 0.42 + speakPulse : 0.28;
-    light.current.intensity = THREE.MathUtils.damp(
-      light.current.intensity,
-      base + musicBoost,
-      5,
-      delta,
-    );
+    if (rimSpot.current) {
+      rimSpot.current.color.lerp(targetColor, 1 - Math.exp(-delta * 5));
+    }
+    if (accentPoint.current) {
+      accentPoint.current.color.lerp(targetColor, 1 - Math.exp(-delta * 5));
+      const musicBoost = reducedMotion ? 0 : audioManager.getAverageFrequency() * 0.65;
+      const speakPulse =
+        !reducedMotion && phase === "speaking" ? Math.sin(state.clock.elapsedTime * 3.2) * 0.12 : 0;
+      const base = phase === "idle" ? 0.24 : phase === "speaking" ? 0.52 + speakPulse : 0.34;
+      accentPoint.current.intensity = THREE.MathUtils.damp(
+        accentPoint.current.intensity,
+        base + musicBoost,
+        5,
+        delta,
+      );
+    }
   });
 
   return (
-    <pointLight
-      ref={light}
-      position={[0.36, 0.18, -0.22]}
-      intensity={0.22}
-      distance={1.1}
-      decay={2}
-    />
+    <>
+      <spotLight
+        ref={rimSpot}
+        name="Marathon rim"
+        position={[0.36, 0.36, -0.46]}
+        intensity={3.6}
+        color={themeRimHex[theme]}
+        angle={0.52}
+        penumbra={0.9}
+      />
+      <pointLight
+        ref={accentPoint}
+        position={[0.36, 0.18, -0.22]}
+        intensity={0.24}
+        distance={1.15}
+        decay={2}
+      />
+    </>
   );
 }
 
 export default function PortraitStage({
   conversation = initialPortraitConversation,
+  theme = "acid",
 }: {
   conversation?: PortraitConversationState;
+  theme?: RunnerTheme;
 }) {
   const controls = useRef<OrbitControlsImpl>(null);
   const whisperTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -286,6 +320,15 @@ export default function PortraitStage({
       onDoubleClick={resetView}
     >
       <div className="portrait-aura" aria-hidden="true" />
+      <div className="portrait-watermark" aria-hidden="true">
+        AZ—01
+      </div>
+      <div className="portrait-crosshairs" aria-hidden="true">
+        <span className="xhair xh-tl">+</span>
+        <span className="xhair xh-tr">+</span>
+        <span className="xhair xh-bl">+</span>
+        <span className="xhair xh-br">+</span>
+      </div>
       <div className="portrait-corners" aria-hidden="true">
         <span className="corner tl" />
         <span className="corner tr" />
@@ -294,47 +337,49 @@ export default function PortraitStage({
       </div>
 
       <div className="portrait-tag" aria-hidden="true">
-        <span className="tag-block">AZ-01</span>
-        <span>SHELL // INTERACTIVE</span>
+        <span className="tag-block">RUNNER // AZ-01</span>
+        <span className="tag-sub">SYNTHETIC SHELL</span>
+      </div>
+
+      <div className="portrait-ruler" aria-hidden="true">
+        <span>00</span>
+        <i />
+        <span>01</span>
+        <i />
+        <span>02</span>
+        <i />
+        <span>03</span>
       </div>
 
       <Canvas
         key={resetKey}
         shadows
         dpr={[1, 1.75]}
-        camera={{ position: [0.02, 0.03, 1.06], fov: 30, near: 0.01, far: 10 }}
+        camera={{ position: [0.02, 0.025, 1.08], fov: 30, near: 0.01, far: 10 }}
         gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
         onCreated={({ gl }) => {
           gl.toneMapping = THREE.ACESFilmicToneMapping;
           gl.toneMappingExposure = 0.96;
         }}
-        aria-label="Interactive 3D portrait of Arthur Zhuk. Drag to rotate or click for a reaction."
+        aria-label="Interactive 3D Runner portrait of Arthur Zhuk. Drag to rotate or click for a reaction."
       >
-        <ambientLight intensity={0.26} color="#eef3f8" />
+        <ambientLight intensity={0.28} color="#eef3f8" />
         <directionalLight
           name="Crisp graphic key"
           position={[-0.42, 0.48, 0.54]}
-          intensity={2.2}
-          color="#f7f4ec"
+          intensity={2.25}
+          color="#fff6ec"
           castShadow
           shadow-mapSize={[1024, 1024]}
           shadow-normalBias={0.008}
         />
         <directionalLight
-          name="Cool cyan fill"
+          name="Cool studio fill"
           position={[0.45, 0.14, 0.28]}
-          intensity={0.7}
-          color="#8fe8ff"
+          intensity={0.72}
+          color="#a8dcff"
         />
-        <spotLight
-          name="Marathon chartreuse rim"
-          position={[0.34, 0.36, -0.46]}
-          intensity={3.4}
-          color="#d2ff00"
-          angle={0.5}
-          penumbra={0.9}
-        />
-        <ReactiveLight phase={phase} reducedMotion={reducedMotion} />
+        <ReactiveLights phase={phase} theme={theme} reducedMotion={reducedMotion} />
 
         <Suspense fallback={null}>
           <Portrait
@@ -354,7 +399,7 @@ export default function PortraitStage({
             />
             <Lightformer
               form="rect"
-              intensity={0.75}
+              intensity={0.8}
               position={[2.4, 0.3, 2.0]}
               scale={[2, 3, 1]}
               color="#d8ebff"
@@ -362,8 +407,8 @@ export default function PortraitStage({
           </Environment>
           <ContactShadows
             position={[0, -0.25, 0]}
-            opacity={0.38}
-            scale={0.6}
+            opacity={0.4}
+            scale={0.65}
             blur={2.8}
             far={0.35}
             color="#000000"
@@ -372,12 +417,12 @@ export default function PortraitStage({
 
         <OrbitControls
           ref={controls}
-          target={[0, 0.025, 0]}
+          target={[0, 0.015, 0]}
           enablePan={false}
           enableDamping
           dampingFactor={0.07}
           minDistance={0.78}
-          maxDistance={1.28}
+          maxDistance={1.32}
           minPolarAngle={Math.PI * 0.34}
           maxPolarAngle={Math.PI * 0.64}
           minAzimuthAngle={-Math.PI * 0.55}

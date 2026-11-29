@@ -105,7 +105,7 @@ export default function PersonalPage({ chatReady }: { chatReady: boolean }) {
         <div className="telemetry-left">
           <span className="telemetry-tag">RUNNER // AZ-01</span>
           <span>SECTOR: {currentRole.company.toUpperCase()}</span>
-          <span className="telemetry-hide-sm">SHELL: SYNTHETIC BUST</span>
+          <span className="telemetry-hide-sm">SHELL: RUNNER HELMET</span>
         </div>
         <div className="telemetry-right">
           <span className="telemetry-hide-sm">MODEL: GEMINI-4-HYDROGEN</span>

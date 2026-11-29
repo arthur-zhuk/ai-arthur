@@ -21,6 +21,12 @@ const themeRimHex: Record<RunnerTheme, string> = {
   vermilion: "#ff3b1f",
 };
 
+const themeEmissiveHex: Record<RunnerTheme, string> = {
+  acid: "#e4ff66",
+  cyan: "#5ceeff",
+  vermilion: "#ff7854",
+};
+
 const phaseStatus: Record<PortraitPhase, string> = {
   idle: "SIGNAL READY // DRAG TO ORBIT",
   listening: "INPUT DETECTED // LISTENING",
@@ -58,32 +64,46 @@ function Portrait({
   windowPointer: React.MutableRefObject<{ x: number; y: number }>;
 }) {
   const { scene } = useGLTF("/models/arthur-head.glb");
-  const { model, accentMaterials } = useMemo(() => {
+  const { model, emissiveMaterials } = useMemo(() => {
     const cloned = scene.clone(true);
-    const accents: THREE.MeshStandardMaterial[] = [];
+    cloned.updateMatrixWorld(true);
+
+    // Normalize any pro-made GLB asset cleanly to heroic bust framing (~0.45m) centered at (0, 0.02, 0)
+    const box = new THREE.Box3().setFromObject(cloned);
+    const size = box.getSize(new THREE.Vector3());
+    const maxDim = Math.max(size.x, size.y, size.z) || 1;
+    const scale = 0.44 / maxDim;
+    cloned.scale.setScalar(scale);
+    cloned.updateMatrixWorld(true);
+
+    const scaledBox = new THREE.Box3().setFromObject(cloned);
+    const center = scaledBox.getCenter(new THREE.Vector3());
+    cloned.position.sub(center);
+    cloned.position.y += 0.022;
+
+    const emissives: THREE.MeshStandardMaterial[] = [];
     const seen = new Map<THREE.Material, THREE.MeshStandardMaterial>();
     cloned.traverse((object) => {
       if (object instanceof THREE.Mesh) {
         object.castShadow = true;
         object.receiveShadow = true;
         const mat = object.material;
-        if (mat instanceof THREE.MeshStandardMaterial && mat.name.startsWith("Runner_Emissive_Accent")) {
+        if (mat instanceof THREE.MeshStandardMaterial && (mat.emissiveMap || mat.emissiveIntensity > 0)) {
           let instance = seen.get(mat);
           if (!instance) {
             instance = mat.clone();
+            instance.envMapIntensity = 1.45;
             seen.set(mat, instance);
-            accents.push(instance);
+            emissives.push(instance);
           }
           object.material = instance;
         }
       }
     });
-    return { model: cloned, accentMaterials: accents };
+    return { model: cloned, emissiveMaterials: emissives };
   }, [scene]);
-  const eyes = useMemo(() => model.getObjectByName("Arthur · Eyes"), [model]);
-  const eyeOrigin = useMemo(() => eyes?.position.clone(), [eyes]);
   const group = useRef<THREE.Group>(null);
-  const targetAccentColor = useMemo(() => new THREE.Color(), []);
+  const targetEmissiveColor = useMemo(() => new THREE.Color(), []);
   const current = useRef(conversation);
   const currentTheme = useRef(theme);
   const previousPhase = useRef(conversation.phase);
@@ -99,9 +119,9 @@ function Portrait({
 
   useEffect(
     () => () => {
-      accentMaterials.forEach((mat) => mat.dispose());
+      emissiveMaterials.forEach((mat) => mat.dispose());
     },
-    [accentMaterials],
+    [emissiveMaterials],
   );
 
   useFrame((state, delta) => {
@@ -126,27 +146,25 @@ function Portrait({
       nudgeStarted.current = t;
     }
 
-    if (accentMaterials.length > 0) {
-      const baseHex = themeRimHex[currentTheme.current];
+    if (emissiveMaterials.length > 0) {
+      const baseHex = themeEmissiveHex[currentTheme.current];
       const activeHex =
-        phase === "thinking" ? "#00e5ff" : phase === "error" ? "#ff3b1f" : baseHex;
-      targetAccentColor.set(activeHex);
+        phase === "thinking" ? "#5ceeff" : phase === "error" ? "#ff5a3c" : baseHex;
+      targetEmissiveColor.set(activeHex);
       const blend = 1 - Math.exp(-delta * 6);
       const pulse =
         !reducedMotion && (phase === "speaking" || phase === "thinking")
-          ? 1.75 + Math.sin(t * 4.5) * 0.45
-          : 1.55;
-      for (const mat of accentMaterials) {
-        mat.color.lerp(targetAccentColor, blend);
-        mat.emissive.lerp(targetAccentColor, blend);
+          ? 2.1 + Math.sin(t * 4.2) * 0.55
+          : 1.65;
+      for (const mat of emissiveMaterials) {
+        mat.emissive.lerp(targetEmissiveColor, blend);
         mat.emissiveIntensity = THREE.MathUtils.damp(mat.emissiveIntensity, pulse, 6, delta);
       }
     }
 
     if (reducedMotion) {
-      group.current.rotation.set(0, 0.08, 0);
+      group.current.rotation.set(0, 0.14, 0);
       group.current.position.set(0, 0, 0);
-      if (eyes && eyeOrigin) eyes.position.copy(eyeOrigin);
       return;
     }
 
@@ -201,29 +219,13 @@ function Portrait({
     group.current.rotation.z = THREE.MathUtils.damp(group.current.rotation.z, targetZ, 4.5, delta);
     group.current.position.z = THREE.MathUtils.damp(group.current.position.z, targetDepth, 4, delta);
 
-    const speechBob = phase === "speaking" ? Math.sin(t * 3.0) * 0.0016 : 0;
+    const speechBob = phase === "speaking" ? Math.sin(t * 3.0) * 0.0022 : 0;
     group.current.position.y = THREE.MathUtils.damp(
       group.current.position.y,
-      Math.sin(t * 1.0) * 0.0014 + speechBob + musicLift * 0.2,
+      Math.sin(t * 1.15) * 0.0045 + speechBob + musicLift * 0.35,
       5,
       delta,
     );
-
-    if (eyes && eyeOrigin) {
-      const lookRight = phase === "listening" || phase === "speaking" ? 0.0022 : 0.0005;
-      eyes.position.x = THREE.MathUtils.damp(
-        eyes.position.x,
-        eyeOrigin.x + px * 0.0032 * pointerWeight + lookRight,
-        8,
-        delta,
-      );
-      eyes.position.y = THREE.MathUtils.damp(
-        eyes.position.y,
-        eyeOrigin.y + py * 0.0018 * pointerWeight + (phase === "thinking" ? 0.0018 : 0),
-        8,
-        delta,
-      );
-    }
   });
 
   return (
@@ -379,7 +381,7 @@ export default function PortraitStage({
 
       <div className="portrait-tag" aria-hidden="true">
         <span className="tag-block">RUNNER // AZ-01</span>
-        <span className="tag-sub">SYNTHETIC SHELL</span>
+        <span className="tag-sub">HELMET SHELL</span>
       </div>
 
       <div className="portrait-ruler" aria-hidden="true">
@@ -431,20 +433,44 @@ export default function PortraitStage({
             onNudge={triggerNudge}
             windowPointer={windowPointer}
           />
-          <Environment resolution={128}>
+          <Environment resolution={256}>
             <Lightformer
               form="rect"
-              intensity={1.35}
-              position={[-2, 2, 3]}
-              scale={[3, 3, 1]}
-              color="#fff4e6"
+              intensity={2.0}
+              position={[-2.2, 2.0, 2.8]}
+              scale={[3.0, 2.2, 1]}
+              color="#fff6ec"
             />
             <Lightformer
               form="rect"
-              intensity={0.8}
-              position={[2.4, 0.3, 2.0]}
-              scale={[2, 3, 1]}
-              color="#d8ebff"
+              intensity={1.3}
+              position={[2.4, 0.6, 2.2]}
+              scale={[1.8, 3.2, 1]}
+              color="#d4eeff"
+            />
+            <Lightformer
+              form="rect"
+              intensity={1.35}
+              position={[0, 3.4, 0.4]}
+              rotation={[Math.PI / 2, 0, 0]}
+              scale={[4.5, 0.55, 1]}
+              color="#f2f7ff"
+            />
+            <Lightformer
+              form="rect"
+              intensity={2.4}
+              position={[2.8, 0.8, -2.2]}
+              rotation={[0, -Math.PI * 0.72, 0]}
+              scale={[1.4, 4.0, 1]}
+              color={themeRimHex[theme]}
+            />
+            <Lightformer
+              form="rect"
+              intensity={0.9}
+              position={[0, -2.6, 1.5]}
+              rotation={[-Math.PI / 2, 0, 0]}
+              scale={[4, 2, 1]}
+              color="#222b36"
             />
           </Environment>
           <ContactShadows

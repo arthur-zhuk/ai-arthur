@@ -74,12 +74,6 @@ export const profileCatalog = defineCatalog(schema, {
       }),
       description: "Grid of personal interests",
     },
-    Counter: {
-      props: z.object({
-        initialValue: z.number().optional(),
-      }),
-      description: "An interactive counter component",
-    },
   },
   actions: {}
 });

@@ -13,10 +13,8 @@ import {
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { JSONUIProvider, Renderer } from "@json-render/react";
-import { ArrowUp, ArrowUpRight, ClipboardPaste, Music2, Pause, RotateCcw, Square } from "lucide-react";
-import ChatBackground from "@/components/chat-background";
+import { ArrowUp, ClipboardPaste, RotateCcw, Square } from "lucide-react";
 import { componentRegistry } from "@/components/json-components";
-import { audioManager, type AudioState } from "@/lib/audio-manager";
 import {
   answerDataSchema,
   answerTree,
@@ -24,39 +22,35 @@ import {
   getMessageText,
   MAX_INPUT_LENGTH,
   MAX_QUESTIONS,
-  profileLinks,
   type ProfileMessage,
 } from "@/lib/chat/schema";
 import { resolvePortraitPhase, type PortraitConversationState } from "@/lib/portrait-state";
 
 const transport = new DefaultChatTransport<ProfileMessage>({ api: "/api/generate" });
 const dataPartSchemas = { answer: answerDataSchema };
+
 const JOB_FIT_PREFIX =
   "Here is a job description. How well does Arthur fit, and where are the gaps?\n\n";
-const quickPrompts: { label: string; detail: string; prompt: string; compose?: boolean }[] = [
+
+const quickPrompts: {
+  label: string;
+  prompt: string;
+  compose?: boolean;
+}[] = [
   {
-    label: "Current work",
-    detail: "Anduril and recent roles",
+    label: "Current work at Anduril",
     prompt: "Tell me about Arthur's current work at Anduril and his most recent roles.",
   },
   {
-    label: "Engineering depth",
-    detail: "Backend, systems, and frontend",
+    label: "Backend & systems depth",
     prompt: "What are Arthur's strongest backend, systems, and frontend skills?",
   },
   {
     label: "Career highlights",
-    detail: "Impact across 10+ years",
     prompt: "Walk me through the biggest highlights and impact from Arthur's career.",
   },
   {
-    label: "Beyond work",
-    detail: "Interests, tools, and contact",
-    prompt: "What should I know about Arthur beyond work, including his interests and how to get in touch?",
-  },
-  {
     label: "Match me to a role",
-    detail: "Paste a job description, get an honest fit",
     prompt: JOB_FIT_PREFIX,
     compose: true,
   },
@@ -122,27 +116,20 @@ const ChatMessageItem = memo(function ChatMessageItem({
   );
 });
 
-export type PendingPrompt = { id: number; text: string };
-
 export default function ChatPanel({
   enabled = true,
-  pendingPrompt = null,
   onConversationChange,
 }: {
   enabled?: boolean;
-  /** A question typed elsewhere on the page. It is sent once, as soon as the panel is ready. */
-  pendingPrompt?: PendingPrompt | null;
-  /** Streams high-level conversation cues to the portrait without re-rendering on every token. */
   onConversationChange?: (state: PortraitConversationState) => void;
 }) {
   const [input, setInput] = useState("");
   const [inputFocused, setInputFocused] = useState(false);
-  const [audioState, setAudioState] = useState<AudioState>("paused");
   const threadRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const followScroll = useRef(true);
   const inFlight = useRef(false);
-  const sentPrompt = useRef<number | null>(null);
+
   const {
     messages,
     setMessages,
@@ -153,6 +140,7 @@ export default function ChatPanel({
     status,
     error,
   } = useChat<ProfileMessage>({ transport, dataPartSchemas });
+
   const busy = status === "submitted" || status === "streaming";
   const questionCount = messages.filter((message) => message.role === "user").length;
   const replyCount = messages.filter(
@@ -163,6 +151,7 @@ export default function ChatPanel({
   const lastMessage = messages.at(-1);
   const lastAnswer = lastMessage?.role === "assistant" ? getAnswer(lastMessage) : undefined;
   const hasCompleteAnswer = Boolean(lastAnswer?.complete);
+
   const portraitPhase = resolvePortraitPhase({
     status,
     inputFocused,
@@ -170,9 +159,12 @@ export default function ChatPanel({
     hasError: Boolean(error),
     hasCompleteAnswer,
   });
-  const followUps = !busy && !error && lastAnswer?.complete
-    ? lastAnswer.answer.followUps.slice(0, 2)
-    : [];
+
+  const followUps =
+    !busy && !error && lastAnswer?.complete
+      ? lastAnswer.answer.followUps.slice(0, 2)
+      : [];
+
   const canRetry =
     !busy &&
     messages.some((message) => message.role === "user") &&
@@ -180,19 +172,21 @@ export default function ChatPanel({
       (lastMessage?.role === "assistant" && !lastAnswer?.complete) ||
       lastMessage?.role === "user");
 
-  useEffect(() => audioManager.subscribe(setAudioState), []);
   useEffect(() => {
     onConversationChange?.({ phase: portraitPhase, turnCount: questionCount, replyCount });
   }, [onConversationChange, portraitPhase, questionCount, replyCount]);
+
   useEffect(() => {
     const textarea = inputRef.current;
     if (!textarea) return;
     textarea.style.height = "auto";
-    textarea.style.height = `${Math.min(textarea.scrollHeight, 140)}px`;
+    textarea.style.height = `${Math.min(textarea.scrollHeight, 132)}px`;
   }, [input]);
+
   useEffect(() => {
     if (!busy) inFlight.current = false;
   }, [busy]);
+
   useEffect(() => {
     const thread = threadRef.current;
     if (!thread) return;
@@ -206,6 +200,7 @@ export default function ChatPanel({
     });
     return () => cancelAnimationFrame(frame);
   }, [messages, busy, error, followUps.length]);
+
   useEffect(
     () => () => {
       void stop();
@@ -223,7 +218,8 @@ export default function ChatPanel({
         busy ||
         isLocked ||
         inFlight.current
-      ) return;
+      )
+        return;
       inFlight.current = true;
       followScroll.current = true;
       clearError();
@@ -234,16 +230,6 @@ export default function ChatPanel({
     },
     [busy, clearError, enabled, isLocked, sendMessage],
   );
-
-  // Deferred so React Strict Mode's throwaway mount cannot abort the request it just started.
-  useEffect(() => {
-    if (!pendingPrompt || sentPrompt.current === pendingPrompt.id || !enabled) return;
-    const timer = setTimeout(() => {
-      sentPrompt.current = pendingPrompt.id;
-      sendPrompt(pendingPrompt.text);
-    }, 0);
-    return () => clearTimeout(timer);
-  }, [pendingPrompt, enabled, sendPrompt]);
 
   const composeJobFit = () => {
     setInput(JOB_FIT_PREFIX);
@@ -263,6 +249,7 @@ export default function ChatPanel({
     inFlight.current = false;
     followScroll.current = true;
   };
+
   const retry = () => {
     if (busy || inFlight.current || !enabled) return;
     inFlight.current = true;
@@ -273,72 +260,72 @@ export default function ChatPanel({
     });
   };
 
+  const isEmpty = messages.length === 0;
+
   return (
-    <section className="chat-panel" aria-label="Chat with AI Arthur">
-      <ChatBackground />
-      <div className="conversation-panel">
-        <header className="conversation-header">
-          <p className="eyebrow">
-            <span className="presence-dot" /> AI guide · answers come from Arthur&apos;s profile
-          </p>
-          <div className="conversation-actions">
-            <button
-              className="icon-button"
-              type="button"
-              onClick={() => void audioManager.toggle()}
-              aria-label={audioState === "playing" ? "Pause soundtrack" : "Play soundtrack"}
-              title={audioState === "playing" ? "Pause Arthur of Silver Lake" : "Play Arthur of Silver Lake"}
-            >
-              {audioState === "playing" ? <Pause size={17} strokeWidth={1.75} /> : <Music2 size={17} strokeWidth={1.75} />}
-            </button>
-            {messages.length > 0 ? (
-              <button className="icon-button" type="button" onClick={() => void reset()} aria-label="Start a new conversation" title="Start over">
-                <RotateCcw size={17} strokeWidth={1.75} />
-              </button>
-            ) : null}
-          </div>
-        </header>
-        <div
-          className="chat-thread"
-          ref={threadRef}
-          onScroll={() => {
-            const thread = threadRef.current;
-            if (thread) {
-              followScroll.current = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 120;
-            }
-          }}
-        >
-          {messages.length === 0 ? (
-            <div className="chat-welcome">
-              <p>Where should we start?</p>
-              <div className="starter-prompts">
-                {quickPrompts.map((item, index) => (
-                  <button
-                    key={item.label}
-                    className="starter-prompt"
-                    type="button"
-                    disabled={busy || !enabled}
-                    onClick={() => (item.compose ? composeJobFit() : sendPrompt(item.prompt))}
-                  >
-                    <span className="starter-index">{String(index + 1).padStart(2, "0")}</span>
-                    <span><strong>{item.label}</strong><small>{item.detail}</small></span>
-                    {item.compose ? (
-                      <ClipboardPaste aria-hidden="true" size={17} strokeWidth={1.75} />
-                    ) : (
-                      <ArrowUpRight aria-hidden="true" size={17} strokeWidth={1.75} />
-                    )}
-                  </button>
-                ))}
-              </div>
-              <nav className="welcome-links" aria-label="Contact Arthur directly">
-                <a href={profileLinks.resume!.href} target="_blank" rel="noreferrer">Résumé</a>
-                <a href={profileLinks.email!.href}>Email</a>
-                {profileLinks.booking ? (
-                  <a href={profileLinks.booking.href} target="_blank" rel="noreferrer">Book a call</a>
-                ) : null}
-              </nav>
+    <section
+      className={`chat-stage ${isEmpty ? "is-welcome" : "is-active"}`}
+      aria-label="Chat with AI Arthur"
+    >
+      {!isEmpty ? (
+        <div className="thread-bar">
+          <span className="thread-label">Conversation</span>
+          <button
+            className="reset-button"
+            type="button"
+            onClick={() => void reset()}
+            aria-label="Start a new conversation"
+            title="Start over"
+          >
+            <RotateCcw size={13} strokeWidth={1.75} />
+            <span>New chat</span>
+          </button>
+        </div>
+      ) : null}
+
+      {!enabled ? (
+        <p className="chat-setup-note">
+          AI chat is disabled in this static preview. Reach out directly at{" "}
+          <a href="mailto:arthurzhuk@gmail.com">arthurzhuk@gmail.com</a>.
+        </p>
+      ) : null}
+
+      <div
+        className="chat-thread"
+        ref={threadRef}
+        onScroll={() => {
+          const thread = threadRef.current;
+          if (thread) {
+            followScroll.current =
+              thread.scrollHeight - thread.scrollTop - thread.clientHeight < 120;
+          }
+        }}
+      >
+        {isEmpty ? (
+          <div className="chat-welcome">
+            <h1 id="hero-title">
+              Chat with <em>Arthur.</em>
+            </h1>
+            <p className="welcome-lead">
+              Senior Software Engineer at Anduril. Complex systems, human experiences — skip the
+              résumé scroll and ask about my work, my stack, or paste a role for an honest fit.
+            </p>
+            <div className="starter-pills" role="group" aria-label="Suggested questions">
+              {quickPrompts.map((item) => (
+                <button
+                  key={item.label}
+                  className="starter-pill"
+                  type="button"
+                  disabled={busy || !enabled}
+                  onClick={() => (item.compose ? composeJobFit() : sendPrompt(item.prompt))}
+                >
+                  {item.compose ? <ClipboardPaste size={13} aria-hidden="true" /> : null}
+                  <span>{item.label}</span>
+                </button>
+              ))}
             </div>
-          ) : null}
+          </div>
+        ) : (
           <JSONUIProvider registry={componentRegistry}>
             {messages.map((message) => (
               <ChatMessageItem
@@ -347,42 +334,64 @@ export default function ChatPanel({
                 streaming={busy && message.id === lastMessage?.id}
               />
             ))}
+
             {busy && lastMessage?.role !== "assistant" ? (
               <div className="chat-message chat-message-assistant">
-                <div className="bubble bubble-assistant"><ThinkingSkeleton /></div>
+                <div className="bubble bubble-assistant">
+                  <ThinkingSkeleton />
+                </div>
               </div>
             ) : null}
+
             {error ? (
               <div className="chat-error" role="alert">
                 <strong>The answer could not be completed.</strong>
                 <span>{error.message}</span>
               </div>
             ) : null}
+
             {canRetry ? (
-              <button className="chip chat-retry" type="button" disabled={!enabled} onClick={retry}>
+              <button
+                className="chip chat-retry"
+                type="button"
+                disabled={!enabled}
+                onClick={retry}
+              >
                 Retry response
               </button>
             ) : null}
+
             {followUps.length > 0 ? (
-              <div className="followup-row followup-inline">
+              <div className="followup-row">
                 <p className="followup-label">Try asking</p>
                 <div className="chip-row">
                   {followUps.map((prompt) => (
-                    <button className="chip" key={prompt} type="button" disabled={!enabled || isLocked} onClick={() => sendPrompt(prompt)}>
+                    <button
+                      className="chip"
+                      key={prompt}
+                      type="button"
+                      disabled={!enabled || isLocked}
+                      onClick={() => sendPrompt(prompt)}
+                    >
                       {prompt}
                     </button>
                   ))}
                 </div>
               </div>
             ) : null}
+
             {isLocked && !busy ? (
-              <div className="followup-row followup-inline">
-                <p className="followup-label">You have reached the question limit. Please reach out directly.</p>
+              <div className="followup-row">
+                <p className="followup-label">
+                  You have reached the question limit. Please reach out directly.
+                </p>
               </div>
             ) : null}
           </JSONUIProvider>
-        </div>
+        )}
+      </div>
 
+      <div className="chat-composer-wrap">
         <form
           className="chat-input"
           onSubmit={(event) => {
@@ -390,7 +399,9 @@ export default function ChatPanel({
             sendPrompt(input);
           }}
         >
-          <label htmlFor="chat-question" className="sr-only">Ask Arthur a question</label>
+          <label htmlFor="chat-question" className="sr-only">
+            Ask Arthur a question
+          </label>
           <textarea
             id="chat-question"
             ref={inputRef}
@@ -404,21 +415,35 @@ export default function ChatPanel({
                 sendPrompt(input);
               }
             }}
-            placeholder={enabled ? "Ask Arthur anything..." : "Chat is unavailable in this preview"}
+            placeholder={enabled ? "Ask Arthur anything…" : "Chat unavailable in preview"}
             rows={1}
             maxLength={MAX_INPUT_LENGTH}
             disabled={isLocked || !enabled}
           />
           {busy ? (
-            <button type="button" onClick={() => void stop()} aria-label="Stop response" title="Stop response">
-              <Square aria-hidden="true" size={15} fill="currentColor" />
+            <button
+              type="button"
+              className="send-button"
+              onClick={() => void stop()}
+              aria-label="Stop response"
+              title="Stop response"
+            >
+              <Square aria-hidden="true" size={14} fill="currentColor" />
             </button>
           ) : (
-            <button type="submit" disabled={!input.trim() || isLocked || !enabled} aria-label="Send message" title="Send message">
-              <ArrowUp aria-hidden="true" size={18} strokeWidth={2} />
+            <button
+              type="submit"
+              className="send-button"
+              disabled={!input.trim() || isLocked || !enabled}
+              aria-label="Send message"
+              title="Send message"
+            >
+              <ArrowUp aria-hidden="true" size={17} strokeWidth={2} />
             </button>
           )}
-          {remaining <= 5 ? <p className="chat-counter">{remaining} questions remaining</p> : null}
+          {remaining <= 5 ? (
+            <p className="chat-counter">{remaining} questions remaining</p>
+          ) : null}
           {input.length >= MAX_INPUT_LENGTH - 500 ? (
             <p className="chat-counter chat-length" role="status">
               {input.length.toLocaleString()} / {MAX_INPUT_LENGTH.toLocaleString()} characters
@@ -426,7 +451,7 @@ export default function ChatPanel({
           ) : null}
         </form>
         <p className="chat-disclosure">
-          AI Arthur is an AI guide, not Arthur. It answers from his public profile and can be wrong.
+          AI Arthur is an AI guide grounded in Arthur&apos;s public profile — not Arthur himself.
         </p>
       </div>
     </section>

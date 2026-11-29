@@ -89,12 +89,12 @@ test(
           .catch(() => {});
       });
       await page.goto(url);
-      await page.locator(".immersive-chat").waitFor();
+      await page.locator(".chat-stage").waitFor();
       const input = page.getByRole("textbox", {
         name: "Ask Arthur a question",
       });
       await page
-        .getByText("Where should we start?")
+        .getByRole("heading", { name: /Chat with Arthur/ })
         .waitFor();
       assert.equal(
         await page.locator(".chat-thread").evaluate((el) => el.scrollTop),
@@ -169,7 +169,7 @@ test(
       if (process.env.CHAT_SCREENSHOT_PATH)
         await page.screenshot({ path: process.env.CHAT_SCREENSHOT_PATH });
       await page.goto(new URL("/portfolio", url).toString());
-      await page.locator(".immersive-chat").waitFor();
+      await page.locator(".chat-stage").waitFor();
       assert.equal(new URL(page.url()).pathname, "/");
       assert.equal(await page.locator("h1").count(), 1);
       assert.deepEqual(pageErrors, []);

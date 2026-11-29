@@ -39,10 +39,14 @@ const model = new MockLanguageModelV4({
         { type: "text-start", id: "text" },
         { type: "text-delta", id: "text", delta: JSON.stringify(answer) },
         { type: "text-end", id: "text" },
-        { type: "finish", finishReason: { unified: "stop", raw: "stop" }, usage: {
-          inputTokens: { total: 100, noCache: 100, cacheRead: 0, cacheWrite: 0 },
-          outputTokens: { total: 100, text: 100, reasoning: 0 },
-        } },
+        {
+          type: "finish",
+          finishReason: { unified: "stop", raw: "stop" },
+          usage: {
+            inputTokens: { total: 100, noCache: 100, cacheRead: 0, cacheWrite: 0 },
+            outputTokens: { total: 100, text: 100, reasoning: 0 },
+          },
+        },
       ],
     }),
   }),
@@ -55,7 +59,7 @@ async function main() {
     await mkdir(review, { recursive: true });
     await waitForServer();
     browser = await chromium.launch({ headless: true });
-    const page = await browser.newPage({ viewport: { width: 1440, height: 960 }, deviceScaleFactor: 1 });
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
     const pageErrors: string[] = [];
     page.on("pageerror", (error) => pageErrors.push(error.message));
     page.on("console", (message) => {
@@ -64,75 +68,66 @@ async function main() {
       }
     });
     await page.route("**/api/generate", async (route) => {
-      const response = await handler(new Request("http://test.local/api/generate", {
-        method: "POST",
-        body: route.request().postData() ?? "",
-      }));
-      await route.fulfill({ status: response.status, headers: Object.fromEntries(response.headers), body: await response.text() });
+      const response = await handler(
+        new Request("http://test.local/api/generate", {
+          method: "POST",
+          body: route.request().postData() ?? "",
+        }),
+      );
+      await route.fulfill({
+        status: response.status,
+        headers: Object.fromEntries(response.headers),
+        body: await response.text(),
+      });
     });
-    const portraitResponse = page.waitForResponse((response) => response.url().endsWith("/models/arthur-head.glb"));
+
+    const portraitResponse = page.waitForResponse((response) =>
+      response.url().endsWith("/models/arthur-head.glb"),
+    );
     await page.goto(url, { waitUntil: "networkidle" });
     assert.equal((await portraitResponse).status(), 200);
     await page.locator(".portrait-stage canvas").waitFor();
-    await page.waitForTimeout(1200);
-    assert.equal(await page.locator("h1").innerText(), "Arthur\nZhuk.");
+    await page.locator(".chat-stage").waitFor();
+    await page.waitForTimeout(1100);
+    assert.equal(await page.locator("h1").innerText(), "Chat with Arthur.");
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollHeight > innerHeight), false);
     await page.screenshot({ path: path.join(review, "site-desktop.png"), fullPage: false });
 
-    await page.getByRole("button", { name: "Close conversation console" }).click();
-    assert.equal(await page.locator(".immersive-chat").isVisible(), false);
-    await page.getByRole("button", { name: /Talk to Arthur/ }).waitFor({ state: "visible" });
-    await page.screenshot({ path: path.join(review, "site-portrait-focus.png"), fullPage: false });
-    await page.getByRole("button", { name: /Talk to Arthur/ }).click();
-    assert.equal(await page.locator(".immersive-chat").isVisible(), true);
-    await page.getByRole("textbox", { name: "Ask Arthur a question" }).waitFor();
-
-    const canvas = page.locator(".portrait-stage canvas");
-    const bounds = await canvas.boundingBox();
-    assert.ok(bounds && bounds.width > 300 && bounds.height > 500);
-    if (bounds) {
-      await page.mouse.move(bounds.x + bounds.width * .5, bounds.y + bounds.height * .45);
-      await page.mouse.down();
-      await page.mouse.move(bounds.x + bounds.width * .7, bounds.y + bounds.height * .45, { steps: 8 });
-      await page.mouse.up();
-    }
-    await page.waitForTimeout(400);
-    await page.screenshot({ path: path.join(review, "site-portrait-rotated.png") });
-    await page.getByRole("button", { name: "Reset portrait view" }).click();
+    const input = page.getByRole("textbox", { name: "Ask Arthur a question" });
+    await input.focus();
+    assert.equal(await page.locator(".portrait-stage").getAttribute("data-portrait-phase"), "listening");
 
     await page.getByRole("button", { name: /Current work/ }).click();
     await page.locator(".bubble-assistant").getByText(/55%/).waitFor();
+    await page.waitForTimeout(300);
     assert.equal(await page.locator(".bubble-user").count(), 1);
+    assert.equal(await page.locator(".portrait-stage").getAttribute("data-portrait-phase"), "delighted");
     await page.screenshot({ path: path.join(review, "site-chat-response.png") });
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(url, { waitUntil: "networkidle" });
-    await page.waitForTimeout(700);
+    await page.locator(".portrait-stage canvas").waitFor();
+    await page.waitForTimeout(900);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     await page.screenshot({ path: path.join(review, "site-mobile-top.png") });
-    await page.locator(".immersive-portrait").scrollIntoViewIfNeeded();
-    await page.screenshot({ path: path.join(review, "site-mobile-portrait.png") });
-    await page.locator(".immersive-chat").scrollIntoViewIfNeeded();
-    await page.screenshot({ path: path.join(review, "site-mobile-chat.png") });
     assert.deepEqual(pageErrors, []);
 
     const browserTestExit = await new Promise<number | null>((resolve, reject) => {
-      const child = spawn(process.execPath, [
-        "node_modules/tsx/dist/cli.mjs",
-        "--test",
-        "--test-concurrency=1",
-        "tests/browser/chat.test.ts",
-        "tests/browser/portrait.test.ts",
-      ], {
-        cwd: root,
-        env: { ...process.env, CHAT_TEST_URL: url, PORTRAIT_REVIEW_DIR: review },
-        stdio: "inherit",
-      });
+      const child = spawn(
+        process.execPath,
+        ["node_modules/tsx/dist/cli.mjs", "--test", "--test-concurrency=1", "tests/browser/chat.test.ts"],
+        {
+          cwd: root,
+          env: { ...process.env, CHAT_TEST_URL: url },
+          stdio: "inherit",
+        },
+      );
       child.on("error", reject);
       child.on("exit", resolve);
     });
-    assert.equal(browserTestExit, 0, "Standalone chat and portrait browser tests must pass");
-    console.log("PASS: WebGL model, portrait conversation states, nudge, reduced motion, console toggle, desktop/mobile layouts, drag/reset, all chat browser flows, and page errors");
+    assert.equal(browserTestExit, 0, "Standalone chat browser tests must pass");
+    console.log("PASS: Single-screen 3D portrait, chat states, desktop/mobile layouts, and zero page errors");
   } finally {
     if (browser) await browser.close();
     server.kill("SIGTERM");

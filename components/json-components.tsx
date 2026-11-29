@@ -1,8 +1,7 @@
 "use client";
 
-import { defineRegistry, type ComponentRenderProps } from "@json-render/react";
+import { defineRegistry } from "@json-render/react";
 import { profileCatalog } from "@/lib/catalog";
-import { useState } from "react";
 
 function Card({ props, children }: any) {
   const title = props.title as string | undefined | null;
@@ -157,25 +156,6 @@ function InterestGrid({ props }: any) {
   );
 }
 
-function Counter({ props }: any) {
-  const initialValue = (props.initialValue as number) ?? 0;
-  const [count, setCount] = useState(initialValue);
-
-  return (
-    <div className="jr-counter" style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '12px', background: 'rgba(255,255,255,0.05)', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)' }}>
-      <button 
-        onClick={() => setCount(c => c - 1)}
-        style={{ width: '32px', height: '32px', borderRadius: '50%', border: 'none', background: 'rgba(255,255,255,0.1)', color: 'white', cursor: 'pointer' }}
-      >-</button>
-      <span style={{ minWidth: '40px', textAlign: 'center', fontWeight: 'bold' }}>{count}</span>
-      <button 
-        onClick={() => setCount(c => c + 1)}
-        style={{ width: '32px', height: '32px', borderRadius: '50%', border: 'none', background: 'rgba(255,255,255,0.1)', color: 'white', cursor: 'pointer' }}
-      >+</button>
-    </div>
-  );
-}
-
 export const { registry: componentRegistry } = defineRegistry(profileCatalog, {
   components: {
     Card: Card as any,
@@ -189,7 +169,6 @@ export const { registry: componentRegistry } = defineRegistry(profileCatalog, {
     Divider: Divider as any,
     Resume: Resume as any,
     InterestGrid: InterestGrid as any,
-    Counter: Counter as any,
   },
   actions: {}
 });
